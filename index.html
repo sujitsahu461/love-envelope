@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>For Tanu — A Girlfriend's Day Letter</title>
+
+<!-- Fonts: Playfair Display (romantic display serif), Cormorant Garamond (letter body), Poppins (UI) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ================= AMBIENT BACKGROUND ================= -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="bg-gradient"></div>
+    <div class="bg-vignette"></div>
+    <canvas id="particleCanvas"></canvas>
+    <div id="floatingHearts" class="floating-hearts"></div>
+    <div id="rosePetals" class="rose-petals"></div>
+  </div>
+
+  <!-- Soft glow that follows the cursor -->
+  <div id="cursorGlow" class="cursor-glow" aria-hidden="true"></div>
+
+  <!-- ================= STAGE : ENVELOPE ================= -->
+  <main id="stage" class="stage">
+
+    <div class="prelude">
+      <p class="eyebrow">Girlfriend's Day &nbsp;•&nbsp; For Tanu</p>
+    </div>
+
+    <div class="envelope-wrap" id="envelopeWrap">
+      <div class="envelope-glow" id="envelopeGlow"></div>
+
+      <div class="envelope" id="envelope">
+        <!-- paper peeks out from inside, slides up on open -->
+        <div class="paper" id="paper">
+          <div class="paper-photo missing" id="paperPhotoFrame" role="button" tabindex="0" aria-label="Choose a photo for the envelope">
+            <img id="envelopePhoto" alt="A cherished photo of Tanu and Sujit" />
+          </div>
+          <div class="paper-heart">❤</div>
+        </div>
+
+        <!-- envelope body (back pocket + side pockets) -->
+        <div class="envelope-back"></div>
+        <div class="envelope-pocket pocket-left"></div>
+        <div class="envelope-pocket pocket-right"></div>
+        <div class="envelope-pocket pocket-bottom"></div>
+
+        <!-- flap on top, opens like a door hinged at the top edge -->
+        <div class="envelope-flap" id="envelopeFlap">
+          <div class="seal" id="seal">
+            <span>❤</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prompt-text" id="promptText">
+      <p class="script-line">A special letter for Tanu <span class="heart-accent">❤️</span></p>
+      <button class="open-btn" id="openBtn">
+        <span class="btn-shine"></span>
+        Open My Heart <span aria-hidden="true">❤️</span>
+      </button>
+      <p class="hint-text">tap the envelope, or the button above</p>
+    </div>
+  </main>
+
+  <!-- ================= LETTER SCENE ================= -->
+  <section id="letterScene" class="letter-scene" aria-hidden="true">
+    <div class="letter-sheet" id="letterSheet">
+      <div class="letter-inner">
+        <p class="letter-kicker">To the girl who makes ordinary days feel like poetry —</p>
+        <h1 class="letter-title">My Dearest Tanu</h1>
+
+        <div class="letter-body" id="letterBody">
+          <!-- paragraphs are injected & typewritten by script.js -->
+        </div>
+
+        <div class="letter-signature" id="letterSignature">
+          <p class="signature-line">❤️ Happy Girlfriend's Day ❤️</p>
+          <p class="signature-sub">Forever Yours,</p>
+          <p class="signature-name">Sujit</p>
+        </div>
+
+        <div class="final-note" id="finalNote">
+          <p>I Love You More Every Day <span class="heart-accent">❤️</span></p>
+        </div>
+
+        <div class="closing-photo-wrap">
+          <div class="closing-photo" id="closingPhotoFrame">
+            <img id="closingPhoto" src="couple-sunset.jpg" alt="Selected photo shown at the end of the letter" />
+          </div>
+        </div>
+
+        <button class="replay-btn" id="replayBtn">
+          <span aria-hidden="true">↺</span> Replay
+        </button>
+      </div>
+    </div>
+    <div class="sparkles" id="sparkles"></div>
+  </section>
+
+  <!-- Ambient romantic sound, starts only after the envelope is opened -->
+  <audio id="bgMusic" loop preload="none" src="music.mp3"></audio>
+
+  <div id="passwordModal" class="password-modal" aria-hidden="true">
+    <div class="password-card" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+      <p class="password-kicker">Locked with love</p>
+      <h2 id="passwordTitle">Enter the 4-digit password</h2>
+      <p class="password-copy">Enter the password to open the heart.</p>
+      <input id="passwordInput" class="password-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" />
+      <p id="passwordError" class="password-error" aria-live="polite"></p>
+      <div class="password-actions">
+        <button id="passwordCancel" class="password-secondary" type="button">Cancel</button>
+        <button id="passwordSubmit" class="password-primary" type="button">Open</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Decorative flowers -->
+  <div class="decor-bouquet bouquet-left" aria-hidden="true">💐</div>
+  <div class="decor-bouquet bouquet-right" aria-hidden="true">💐</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
