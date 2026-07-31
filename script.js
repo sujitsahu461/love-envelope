@@ -156,12 +156,13 @@
   }
 
   /* ------------------------------------------------------------------
-     4) AUDIO — synthesized romantic chime + ambient pad (no external files)
-        Swap in a real track any time by setting #bgMusic's src attribute;
-        the code below prefers a real file if one is supplied.
+     4) AUDIO ENGINE & CONTROL — Mobile friendly audio unlocking & playback
   ------------------------------------------------------------------ */
   let audioCtx = null;
   let padNodes = null;
+  let isMusicPlaying = false;
+  const musicToggleBtn = document.getElementById("musicToggle");
+  const bgMusic = document.getElementById("bgMusic");
 
   function ensureAudioCtx(){
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -169,91 +170,154 @@
     return audioCtx;
   }
 
+  function updateMusicToggleUI(playing){
+    isMusicPlaying = playing;
+    if (musicToggleBtn){
+      if (playing){
+        musicToggleBtn.classList.add("playing");
+        musicToggleBtn.setAttribute("aria-label", "Pause background music");
+      } else {
+        musicToggleBtn.classList.remove("playing");
+        musicToggleBtn.setAttribute("aria-label", "Play background music");
+      }
+    }
+  }
+
   function playOpenChime(){
-    const ctx = ensureAudioCtx();
-    const now = ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6 — gentle arpeggio
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      const t = now + i * 0.14;
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.18, t + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 1.2);
-    });
+    try {
+      const ctx = ensureAudioCtx();
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6 — gentle arpeggio
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const t = now + i * 0.14;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.18, t + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 1.2);
+      });
+    } catch(e) {
+      console.warn("Chime playback error:", e);
+    }
   }
 
   function startAmbientPad(){
-    const ctx = ensureAudioCtx();
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0, ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 2.5);
-    master.connect(ctx.destination);
+    try {
+      const ctx = ensureAudioCtx();
+      if (padNodes) return;
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 2.5);
+      master.connect(ctx.destination);
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 900;
-    filter.connect(master);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 900;
+      filter.connect(master);
 
-    const freqs = [261.63, 329.63, 392.0]; // soft C major triad, low volume
-    const oscs = freqs.map((f) => {
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.value = f;
-      osc.connect(filter);
-      osc.start();
-      return osc;
-    });
+      const freqs = [261.63, 329.63, 392.0]; // soft C major triad
+      const oscs = freqs.map((f) => {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.value = f;
+        osc.connect(filter);
+        osc.start();
+        return osc;
+      });
 
-    // slow "breathing" LFO on the filter for warmth
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.frequency.value = 0.07;
-    lfoGain.gain.value = 260;
-    lfo.connect(lfoGain).connect(filter.frequency);
-    lfo.start();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 0.07;
+      lfoGain.gain.value = 260;
+      lfo.connect(lfoGain).connect(filter.frequency);
+      lfo.start();
 
-    padNodes = { master, oscs, lfo };
+      padNodes = { master, oscs, lfo };
+      updateMusicToggleUI(true);
+    } catch(e) {
+      console.warn("Ambient pad playback error:", e);
+    }
   }
 
   function stopAmbientPad(){
     if (!padNodes) return;
-    const ctx = audioCtx;
-    padNodes.master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
-    setTimeout(() => {
-      padNodes.oscs.forEach((o) => o.stop());
-      padNodes.lfo.stop();
+    try {
+      const ctx = audioCtx;
+      if (ctx) padNodes.master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
+      setTimeout(() => {
+        if (padNodes){
+          padNodes.oscs.forEach((o) => o.stop());
+          padNodes.lfo.stop();
+          padNodes = null;
+        }
+      }, 1100);
+    } catch(e) {
       padNodes = null;
-    }, 1100);
+    }
   }
 
-  let musicStarted = false;
-
-  function initAmbientAudio(){
-    if (musicStarted) return;
-    musicStarted = true;
-
-    const fileEl = document.getElementById("bgMusic");
-    if (fileEl && fileEl.getAttribute("src")){
-      fileEl.volume = 0.5;
-      fileEl.play().catch(() => startAmbientPad());
+  function playMusic(){
+    if (bgMusic && bgMusic.getAttribute("src")){
+      bgMusic.volume = 0.5;
+      const promise = bgMusic.play();
+      if (promise !== undefined){
+        promise.then(() => {
+          updateMusicToggleUI(true);
+        }).catch((err) => {
+          console.warn("HTML5 audio playback blocked/failed, attempting fallback synth:", err);
+          startAmbientPad();
+        });
+      } else {
+        updateMusicToggleUI(true);
+      }
     } else {
       startAmbientPad();
     }
-
-    // Clean up document interaction listeners once music starts
-    document.removeEventListener("click", initAmbientAudio);
-    document.removeEventListener("touchstart", initAmbientAudio);
   }
 
-  // Bind early music start to user's first click or tap on the page
-  document.addEventListener("click", initAmbientAudio);
-  document.addEventListener("touchstart", initAmbientAudio);
+  function pauseMusic(){
+    if (bgMusic && !bgMusic.paused){
+      bgMusic.pause();
+    }
+    stopAmbientPad();
+    updateMusicToggleUI(false);
+  }
+
+  function toggleMusic(){
+    if (isMusicPlaying || (bgMusic && !bgMusic.paused)){
+      pauseMusic();
+    } else {
+      playMusic();
+    }
+  }
+
+  function primeAudioOnGesture(){
+    if (bgMusic && bgMusic.paused){
+      bgMusic.load();
+    }
+    if (window.AudioContext || window.webkitAudioContext){
+      ensureAudioCtx();
+    }
+  }
+
+  const unlockEvents = ["touchstart", "touchend", "click", "pointerdown"];
+  function handleFirstGesture(){
+    primeAudioOnGesture();
+    unlockEvents.forEach(evt => document.removeEventListener(evt, handleFirstGesture));
+  }
+  unlockEvents.forEach(evt => document.addEventListener(evt, handleFirstGesture, { passive: true }));
+
+  if (musicToggleBtn){
+    musicToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleMusic();
+    });
+  }
 
   /* ------------------------------------------------------------------
      5) ENVELOPE OPEN SEQUENCE
@@ -384,14 +448,9 @@
     if (hasOpened) return;
     hasOpened = true;
 
-    // Ensure audio starts playing if they haven't clicked elsewhere yet
-    initAmbientAudio();
-
-    // If using the fallback synthesized audio (no file playing), play the open chime
-    const fileEl = document.getElementById("bgMusic");
-    if (!fileEl || !fileEl.getAttribute("src") || fileEl.paused) {
-      playOpenChime();
-    }
+    // Trigger audio playback (with mobile gesture authorization)
+    playMusic();
+    playOpenChime();
 
     envelopeGlow.classList.add("active");
     openBtn.setAttribute("disabled", "true");
@@ -522,11 +581,9 @@
   ------------------------------------------------------------------ */
   function resetExperience(){
     if (sparkleInterval) clearInterval(sparkleInterval);
-    stopAmbientPad();
-    const fileEl = document.getElementById("bgMusic");
-    if (fileEl){
-      fileEl.pause();
-      fileEl.currentTime = 0;
+    pauseMusic();
+    if (bgMusic){
+      bgMusic.currentTime = 0;
     }
 
     letterScene.classList.remove("visible");
@@ -549,11 +606,6 @@
     openBtn.removeAttribute("disabled");
 
     hasOpened = false;
-
-    // Reset music trigger on replay
-    musicStarted = false;
-    document.addEventListener("click", initAmbientAudio);
-    document.addEventListener("touchstart", initAmbientAudio);
   }
 
   replayBtn.addEventListener("click", resetExperience);

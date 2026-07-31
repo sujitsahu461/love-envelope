@@ -26,6 +26,16 @@
   <!-- Soft glow that follows the cursor -->
   <div id="cursorGlow" class="cursor-glow" aria-hidden="true"></div>
 
+  <!-- Floating Music Toggle Button -->
+  <button id="musicToggle" class="music-toggle" aria-label="Toggle background music" title="Play or pause music">
+    <span class="music-icon" aria-hidden="true">🎵</span>
+    <span class="music-waves" aria-hidden="true">
+      <span class="bar bar-1"></span>
+      <span class="bar bar-2"></span>
+      <span class="bar bar-3"></span>
+    </span>
+  </button>
+
   <!-- ================= STAGE : ENVELOPE ================= -->
   <main id="stage" class="stage">
 
@@ -106,7 +116,7 @@
   </section>
 
   <!-- Ambient romantic sound, starts only after the envelope is opened -->
-  <audio id="bgMusic" loop preload="none" src="music.mp3"></audio>
+  <audio id="bgMusic" loop preload="auto" src="music.mp3" playsinline webkit-playsinline></audio>
 
   <div id="passwordModal" class="password-modal" aria-hidden="true">
     <div class="password-card" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
