@@ -216,12 +216,14 @@
     if (promise !== undefined){
       promise.then(() => {
         updateMusicToggleUI(true);
+        unlockEvents.forEach(evt => document.removeEventListener(evt, handleFirstTapAnywhere, true));
       }).catch((err) => {
         console.warn("Audio playback waiting for user tap:", err);
         updateMusicToggleUI(false);
       });
     } else {
       updateMusicToggleUI(true);
+      unlockEvents.forEach(evt => document.removeEventListener(evt, handleFirstTapAnywhere, true));
     }
   }
 
@@ -240,18 +242,13 @@
     }
   }
 
-  function primeAudioOnGesture(){
+  const unlockEvents = ["touchstart", "touchend", "click", "pointerdown"];
+  function handleFirstTapAnywhere(){
     if (bgMusic && bgMusic.paused){
-      bgMusic.load();
+      playMusic();
     }
   }
-
-  const unlockEvents = ["touchstart", "touchend", "click", "pointerdown"];
-  function handleFirstGesture(){
-    primeAudioOnGesture();
-    unlockEvents.forEach(evt => document.removeEventListener(evt, handleFirstGesture));
-  }
-  unlockEvents.forEach(evt => document.addEventListener(evt, handleFirstGesture, { passive: true }));
+  unlockEvents.forEach(evt => document.addEventListener(evt, handleFirstTapAnywhere, { capture: true, passive: true }));
 
   if (musicToggleBtn){
     musicToggleBtn.addEventListener("click", (e) => {
